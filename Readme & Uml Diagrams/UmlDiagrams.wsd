@@ -1,0 +1,344 @@
+@startuml GymManagementSystem
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam shadowing false
+skinparam class {
+    BackgroundColor White
+    BorderColor #333333
+    ArrowColor #333333
+    FontName Arial
+}
+skinparam stereotypeCBackgroundColor #D4E6FF
+skinparam stereotypeIBackgroundColor #D4FFD4
+skinparam stereotypeEBackgroundColor #FFE4B5
+
+title FitLife Gym Management System - Class Diagram
+
+' ─────────────────────────────────────────────
+' INTERFACES
+' ─────────────────────────────────────────────
+
+interface PaymentStrategy {
+    +pay(amount: double): boolean
+    +getMethodName(): String
+}
+
+interface MembershipPricingStrategy {
+    +calculatePrice(baseMonthlyRate: double,\n  type: MembershipType): double
+    +getStrategyName(): String
+}
+
+' ─────────────────────────────────────────────
+' ENUMS
+' ─────────────────────────────────────────────
+
+enum MembershipType {
+    BASIC
+    PREMIUM
+    VIP
+    --
+    -label: String
+    -priceMultiplier: double
+    +getLabel(): String
+    +getPriceMultiplier(): double
+    +toString(): String
+}
+
+enum BookingStatus {
+    CONFIRMED
+    COMPLETED
+    CANCELLED
+    --
+    -description: String
+    +getDescription(): String
+    +toString(): String
+}
+
+' ─────────────────────────────────────────────
+' PAYMENT STRATEGIES
+' ─────────────────────────────────────────────
+
+class CashPayment {
+    +pay(amount: double): boolean
+    +getMethodName(): String
+}
+
+class CardPayment {
+    - cardNumber: String
+    --
+    + CardPayment(cardNumber: String)
+    + pay(amount: double): boolean
+    + getMethodName(): String
+    + getMaskedNumber(): String
+    - isAllDigits(s: String): boolean
+}
+
+' ─────────────────────────────────────────────
+' PRICING STRATEGIES
+' ─────────────────────────────────────────────
+
+class MonthlyPricing {
+    +calculatePrice(baseMonthlyRate: double,\n  type: MembershipType): double
+    +getStrategyName(): String
+}
+
+class AnnualPricing {
+    - annualDiscountRate: double
+    --
+    + AnnualPricing(annualDiscountRate: double)
+    + calculatePrice(baseMonthlyRate: double,\n  type: MembershipType): double
+    + getStrategyName(): String
+    + getAnnualDiscountRate(): double
+}
+
+' ─────────────────────────────────────────────
+' ABSTRACT USER HIERARCHY
+' ─────────────────────────────────────────────
+
+abstract class User {
+    - userId: int
+    - username: String
+    - password: String
+    --
+    + User(userId, username, password)
+    + login(username, password): boolean
+    + {abstract} getRole(): String
+    + getUserId(): int
+    + getUsername(): String
+    + toString(): String
+}
+
+class Member {
+    - fullName: String
+    - membershipType: MembershipType
+    - bookings: List<Booking>
+    - isActive: boolean
+    --
+    + Member(userId, username, password,\n  fullName, membershipType)
+    + addBooking(booking: Booking): void
+    + getActiveBookings(): List<Booking>
+    + getRole(): String
+    + getFullName(): String
+    + getMembershipType(): MembershipType
+    + getBookings(): List<Booking>
+    + isActive(): boolean
+    + setActive(active: boolean): void
+    + setMembershipType(type: MembershipType): void
+    + toString(): String
+}
+
+class Trainer {
+    - specialisation: String
+    - classes: List<FitnessClass>
+    --
+    + Trainer(userId, username, password, specialisation)
+    + addClass(fitnessClass: FitnessClass): void
+    + removeClass(classId: int): boolean
+    + getRevenue(): double
+    + getRole(): String
+    + getSpecialisation(): String
+    + getClasses(): List<FitnessClass>
+    + toString(): String
+}
+
+class Admin {
+    - allMembers: List<Member>
+    - allClasses: List<FitnessClass>
+    - allBookings: List<Booking>
+    --
+    + Admin(userId, username, password,\n  allMembers, allClasses, allBookings)
+    + generateReport(): String
+    + getRole(): String
+    + getAllMembers(): List<Member>
+    + getAllClasses(): List<FitnessClass>
+    + getAllBookings(): List<Booking>
+}
+
+' ─────────────────────────────────────────────
+' FITNESS CLASS
+' ─────────────────────────────────────────────
+
+class FitnessClass {
+    - classId: int
+    - name: String
+    - trainer: Trainer
+    - schedule: String
+    - capacity: int
+    - pricePerSession: double
+    - classType: String
+    - bookings: List<Booking>
+    --
+    + FitnessClass(classId, name, trainer, schedule,\n  capacity, pricePerSession, classType)
+    + addBooking(booking: Booking): void
+    + removeBooking(bookingId: int): boolean
+    + isFull(): boolean
+    + getConfirmedCount(): int
+    + getOccupancyRate(): double
+    + getClassId(): int
+    + getName(): String
+    + getTrainer(): Trainer
+    + getPricePerSession(): double
+    + getBookings(): List<Booking>
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' BOOKING
+' ─────────────────────────────────────────────
+
+class Booking {
+    - bookingId: int
+    - member: Member
+    - fitnessClass: FitnessClass
+    - status: BookingStatus
+    - bookingDate: LocalDate
+    - paymentStrategy: PaymentStrategy
+    --
+    + Booking(bookingId, member, fitnessClass,\n  paymentStrategy)
+    + cancel(): void
+    + complete(): void
+    + getBookingId(): int
+    + getMember(): Member
+    + getFitnessClass(): FitnessClass
+    + getStatus(): BookingStatus
+    + getBookingDate(): LocalDate
+    + getPaymentStrategy(): PaymentStrategy
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' MEMBERSHIP
+' ─────────────────────────────────────────────
+
+class Membership {
+    - membershipId: int
+    - member: Member
+    - type: MembershipType
+    - startDate: LocalDate
+    - endDate: LocalDate
+    - pricingStrategy: MembershipPricingStrategy
+    - paymentStrategy: PaymentStrategy
+    --
+    + Membership(membershipId, member, type,\n  durationMonths, baseMonthlyRate,\n  pricingStrategy, paymentStrategy)
+    + isActive(): boolean
+    + renew(months: int, baseMonthlyRate: double): void
+    + getFinalPrice(baseMonthlyRate: double): double
+    + getMember(): Member
+    + getType(): MembershipType
+    + getStartDate(): LocalDate
+    + getEndDate(): LocalDate
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' GYM SYSTEM
+' ─────────────────────────────────────────────
+
+class GymSystem {
+    - users: List<User>
+    - members: List<Member>
+    - classes: List<FitnessClass>
+    - bookings: List<Booking>
+    - memberships: List<Membership>
+    - BASE_MONTHLY_RATE: double
+    --
+    + GymSystem()
+    - loadSampleData(): void
+    + login(username, password): User
+    + registerMember(username, password,\n  fullName, type): Member
+    + registerTrainer(username, password,\n  specialisation): Trainer
+    + createMembership(member, type,\n  durationMonths, pricing, payment): Membership
+    + createClass(name, trainer, schedule,\n  capacity, pricePerSession, classType): FitnessClass
+    + bookClass(member, fitnessClass, payment): Booking
+    + cancelBooking(member, bookingId): void
+    + completeBooking(bookingId): void
+    + findClassById(classId: int): FitnessClass
+    + findMembershipByMember(member): Membership
+    + getMembers(): List<Member>
+    + getClasses(): List<FitnessClass>
+    + getBookings(): List<Booking>
+    + getBaseMonthlyRate(): double
+}
+
+' ─────────────────────────────────────────────
+' EXCEPTIONS
+' ─────────────────────────────────────────────
+
+class ClassFullException {
+    + ClassFullException(message: String)
+}
+class BookingNotFoundException {
+    + BookingNotFoundException(message: String)
+}
+class InvalidLoginException {
+    + InvalidLoginException(message: String)
+}
+class InactiveMembershipException {
+    + InactiveMembershipException(message: String)
+}
+class InvalidPaymentException {
+    + InvalidPaymentException(message: String)
+}
+
+' ─────────────────────────────────────────────
+' RELATIONSHIPS
+' ─────────────────────────────────────────────
+
+' Interface implementations
+CashPayment    ..|> PaymentStrategy
+CardPayment    ..|> PaymentStrategy
+MonthlyPricing ..|> MembershipPricingStrategy
+AnnualPricing  ..|> MembershipPricingStrategy
+
+' User inheritance
+User <|-- Member
+User <|-- Trainer
+User <|-- Admin
+
+' Composition: Trainer owns FitnessClass list
+Trainer *-- "0..*" FitnessClass : classes
+
+' Composition: Member owns Booking list
+Member *-- "0..*" Booking : bookings
+
+' Composition: FitnessClass owns Booking list
+FitnessClass *-- "0..*" Booking : bookings
+
+' Association: Booking links Member and FitnessClass
+Booking --> "1" Member       : member
+Booking --> "1" FitnessClass : fitnessClass
+Booking --> "1" BookingStatus : status
+Booking --> "1" PaymentStrategy : paymentStrategy
+
+' Association: Membership links to Member and strategies
+Membership --> "1" Member                    : member
+Membership --> "1" MembershipType            : type
+Membership --> "1" MembershipPricingStrategy : pricingStrategy
+Membership --> "1" PaymentStrategy           : paymentStrategy
+
+' Association: FitnessClass references Trainer
+FitnessClass --> "1" Trainer : trainer
+
+' Admin live references
+Admin --> "0..*" Member       : allMembers
+Admin --> "0..*" FitnessClass : allClasses
+Admin --> "0..*" Booking      : allBookings
+
+' GymSystem aggregation
+GymSystem o-- "0..*" User        : users
+GymSystem o-- "0..*" FitnessClass : classes
+GymSystem o-- "0..*" Booking     : bookings
+GymSystem o-- "0..*" Membership  : memberships
+
+' MembershipType used by strategies
+MembershipPricingStrategy ..> MembershipType : uses
+
+' Exception inheritance
+Exception <|-- ClassFullException
+Exception <|-- BookingNotFoundException
+Exception <|-- InvalidLoginException
+Exception <|-- InactiveMembershipException
+Exception <|-- InvalidPaymentException
+
+@enduml
